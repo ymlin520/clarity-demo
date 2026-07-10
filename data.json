@@ -190,14 +190,19 @@
   },
   "recommendations": [
     {
-      "priority": "medium",
-      "title": "檢查 Rage Click 集中的頁面與元素",
-      "detail": "過去 近 3 天偵測到 0 次 rage click、2 次 dead click，建議優先檢查「問題頁面排行」中排名前幾的頁面的按鈕與互動元件。"
+      "priority": "high",
+      "title": "使用者秒退（Quick Back）偏高，檢查落地頁與流量來源是否匹配",
+      "detail": "過去近 3 天偵測到 3 次 quick back：使用者進站後很快就返回上一頁，通常代表落地頁內容與搜尋/廣告/社群貼文的預期不符。建議對照「來源分布」與「熱門頁面排行」，優先檢查流量最大的到達頁（https://www.ipowers.life/）標題與內容是否對得上進站來源的期待。"
     },
     {
       "priority": "medium",
-      "title": "確認腳本錯誤與點擊錯誤",
-      "detail": "偵測到 script error 0 次、error click 0 次，建議至瀏覽器 console 或 Clarity 後台的錄影重播確認實際情境。"
+      "title": "檢查 Rage/Dead Click 集中的頁面與元素",
+      "detail": "過去近 3 天偵測到 0 次 rage click、2 次 dead click，建議優先檢查「問題頁面排行」中排名前幾的頁面，是否有元素看起來可點卻沒有反應、或需要重複點擊才有效果。"
+    },
+    {
+      "priority": "medium",
+      "title": "平均捲動深度偏低，多數使用者沒看到頁面下半部",
+      "detail": "平均捲動深度僅 44%，代表多數工作階段沒有滑到頁面下半部內容，若重要資訊或 CTA 放在下方，建議往上調整或加強上半部的吸引力。"
     }
   ],
   "alerts": []

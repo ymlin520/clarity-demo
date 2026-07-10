@@ -38,6 +38,63 @@ if (!TOKEN) {
 
 const RANGE_LABEL = { '1': '近 1 天', '2': '近 2 天', '3': '近 3 天' }[NUM_OF_DAYS] || `近 ${NUM_OF_DAYS} 天`;
 
+// Builds UX recommendations from the metrics actually computed for this run, instead of
+// always emitting the same two boilerplate cards — a card only appears when its metric
+// is actually nonzero (or scroll depth is genuinely low), so "0 次" never masquerades as advice.
+function buildRecommendations({ rangeLabel, rageClicks, deadClicks, quickBacks, excessiveScroll, scriptErrors, errorClicks, avgScrollDepth, topPage }) {
+  const recs = [];
+
+  if (quickBacks > 0) {
+    recs.push({
+      priority: quickBacks >= 3 ? 'high' : 'medium',
+      title: '使用者秒退（Quick Back）偏高，檢查落地頁與流量來源是否匹配',
+      detail: `過去${rangeLabel}偵測到 ${quickBacks} 次 quick back：使用者進站後很快就返回上一頁，通常代表落地頁內容與搜尋/廣告/社群貼文的預期不符。建議對照「來源分布」與「熱門頁面排行」，優先檢查流量最大的到達頁（${topPage}）標題與內容是否對得上進站來源的期待。`,
+    });
+  }
+
+  if (rageClicks > 0 || deadClicks > 0) {
+    recs.push({
+      priority: rageClicks > deadClicks ? 'high' : 'medium',
+      title: '檢查 Rage/Dead Click 集中的頁面與元素',
+      detail: `過去${rangeLabel}偵測到 ${rageClicks} 次 rage click、${deadClicks} 次 dead click，建議優先檢查「問題頁面排行」中排名前幾的頁面，是否有元素看起來可點卻沒有反應、或需要重複點擊才有效果。`,
+    });
+  }
+
+  if (scriptErrors > 0 || errorClicks > 0) {
+    recs.push({
+      priority: 'high',
+      title: '排查腳本錯誤與點擊錯誤',
+      detail: `偵測到 script error ${scriptErrors} 次、error click ${errorClicks} 次，建議至瀏覽器 console 或 Clarity 後台的錄影重播確認實際情境，避免功能性錯誤影響轉換。`,
+    });
+  }
+
+  if (excessiveScroll > 0) {
+    recs.push({
+      priority: 'medium',
+      title: '過度捲動（Excessive Scroll）偏高，檢查關鍵內容是否埋太深',
+      detail: `偵測到 ${excessiveScroll} 次 excessive scroll，代表部分使用者需要滑很久才能找到想要的內容，建議檢查主要 CTA 或重點內容是否可以往上移。`,
+    });
+  }
+
+  if (avgScrollDepth > 0 && avgScrollDepth < 50) {
+    recs.push({
+      priority: 'medium',
+      title: '平均捲動深度偏低，多數使用者沒看到頁面下半部',
+      detail: `平均捲動深度僅 ${avgScrollDepth}%，代表多數工作階段沒有滑到頁面下半部內容，若重要資訊或 CTA 放在下方，建議往上調整或加強上半部的吸引力。`,
+    });
+  }
+
+  if (!recs.length) {
+    recs.push({
+      priority: 'low',
+      title: '目前未偵測到明顯 UX 異常訊號',
+      detail: `過去${rangeLabel}的 rage/dead click、quick back、excessive scroll、script error 等指標都在正常範圍，可持續觀察後續資料趨勢。`,
+    });
+  }
+
+  return recs;
+}
+
 async function main() {
   const url = `https://www.clarity.ms/export-data/api/v1/project-live-insights?numOfDays=${NUM_OF_DAYS}`;
   const res = await fetch(url, {
@@ -180,10 +237,17 @@ async function main() {
     problemPages,
     recordings: [],
     segments,
-    recommendations: [
-      { priority: rageClicks > deadClicks ? 'high' : 'medium', title: '檢查 Rage Click 集中的頁面與元素', detail: `過去 ${RANGE_LABEL}偵測到 ${rageClicks} 次 rage click、${deadClicks} 次 dead click，建議優先檢查「問題頁面排行」中排名前幾的頁面的按鈕與互動元件。` },
-      { priority: 'medium', title: '確認腳本錯誤與點擊錯誤', detail: `偵測到 script error ${scriptErrors} 次、error click ${errorClicks} 次，建議至瀏覽器 console 或 Clarity 後台的錄影重播確認實際情境。` },
-    ],
+    recommendations: buildRecommendations({
+      rangeLabel: RANGE_LABEL,
+      rageClicks,
+      deadClicks,
+      quickBacks,
+      excessiveScroll,
+      scriptErrors,
+      errorClicks,
+      avgScrollDepth,
+      topPage: problemPages[0]?.path || '首頁',
+    }),
     alerts: [],
   };
 
